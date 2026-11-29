@@ -7,6 +7,7 @@ import android.webkit.WebViewClient
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -79,6 +80,7 @@ import dev.ronova.zephyrus.ui.components.DropdownField
 import dev.ronova.zephyrus.ui.components.Pill
 import dev.ronova.zephyrus.ui.components.SectionCard
 import dev.ronova.zephyrus.ui.components.SiteBadge
+import dev.ronova.zephyrus.ui.components.ZTopBar
 import androidx.compose.ui.res.stringResource
 import dev.ronova.zephyrus.R
 
@@ -108,25 +110,15 @@ fun SessionsScreen() {
         }
     }
 
-    val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
-        modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
         containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        topBar = {
-            LargeTopAppBar(
-                title = { Text(stringResource(R.string.nav_sessions), fontWeight = FontWeight.Bold) },
-                scrollBehavior = scroll,
-                colors = TopAppBarDefaults.largeTopAppBarColors(
-                    containerColor = Color.Transparent, scrolledContainerColor = cs.surfaceContainer,
-                ),
-            )
-        },
+        topBar = { ZTopBar(title = stringResource(R.string.nav_sessions)) },
     ) { padding ->
         LazyVerticalGrid(
             columns = GridCells.Adaptive(150.dp),
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding() + 4.dp, bottom = 24.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding() + 12.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -308,8 +300,9 @@ private fun SiteTile(
     val cs = MaterialTheme.colorScheme
     Card(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
-        shape = RoundedCornerShape(24.dp),
+        shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(containerColor = cs.surfaceContainerLow),
+        border = BorderStroke(1.dp, cs.outlineVariant),
     ) {
         Column(
             Modifier.fillMaxWidth().padding(16.dp),
@@ -332,8 +325,9 @@ private fun ProfileCard(p: ProfileRow, onActivate: () -> Unit, onRename: () -> U
     val cs = MaterialTheme.colorScheme
     val site = siteByKey(p.site)
     Card(
-        shape = RoundedCornerShape(24.dp),
+        shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(containerColor = cs.surfaceContainerLow),
+        border = BorderStroke(1.dp, cs.outlineVariant),
     ) {
         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             SiteBadge(siteIconDomain(p.site), site?.letter ?: "?", site?.color ?: 0xFF9E9E9E, size = 44.dp)

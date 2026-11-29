@@ -3,6 +3,7 @@ package dev.ronova.zephyrus.ui.components
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.LruCache
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -11,24 +12,32 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,7 +47,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -53,31 +61,67 @@ import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 
-// ------------------------------------------------------------------ кнопка с фирменным переливом
+// ------------------------------------------------------------------ главная кнопка: плоская, одного цвета
 @Composable
-fun GradientButton(
+fun PrimaryButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     icon: ImageVector? = null,
 ) {
-    val cs = MaterialTheme.colorScheme
-    val brush = if (enabled) Brush.horizontalGradient(listOf(cs.primary, cs.tertiary))
-    else Brush.horizontalGradient(listOf(cs.surfaceVariant, cs.surfaceVariant))
-    val content = if (enabled) cs.onPrimary else cs.onSurface.copy(alpha = 0.38f)
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(56.dp)
-            .clip(RoundedCornerShape(20.dp))
-            .background(brush)
-            .clickable(enabled = enabled, onClick = onClick),
-        contentAlignment = Alignment.Center,
+    Button(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth().height(52.dp),
+        enabled = enabled,
+        shape = MaterialTheme.shapes.small,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (icon != null) Icon(icon, contentDescription = null, tint = content)
-            Text(text, color = content, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        if (icon != null) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(8.dp))
+        }
+        Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+// ------------------------------------------------------------------ верхняя панель: одна на все экраны
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ZTopBar(
+    title: String,
+    modifier: Modifier = Modifier,
+    leading: (@Composable () -> Unit)? = null,
+    actions: @Composable RowScope.() -> Unit = {},
+) {
+    val cs = MaterialTheme.colorScheme
+    Column(modifier) {
+        TopAppBar(
+            title = {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    leading?.invoke()
+                    Text(title, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                }
+            },
+            actions = actions,
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = cs.background, scrolledContainerColor = cs.background),
+        )
+        HorizontalDivider(color = cs.outlineVariant)
+    }
+}
+
+// ------------------------------------------------------------------ плоский индикатор прогресса
+@Composable
+fun FlatProgress(progress: Float?, modifier: Modifier = Modifier) {
+    val cs = MaterialTheme.colorScheme
+    val shape = MaterialTheme.shapes.extraSmall
+    if (progress == null) {
+        LinearProgressIndicator(
+            modifier = modifier.fillMaxWidth().height(6.dp).clip(shape),
+            color = cs.primary, trackColor = cs.surfaceVariant,
+        )
+    } else {
+        Box(modifier.fillMaxWidth().height(6.dp).clip(shape).background(cs.surfaceVariant)) {
+            Box(Modifier.fillMaxHeight().fillMaxWidth(progress.coerceIn(0f, 1f)).background(cs.primary))
         }
     }
 }
@@ -89,31 +133,34 @@ fun SectionCard(
     title: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val cs = MaterialTheme.colorScheme
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = cs.surfaceContainerLow),
+        border = BorderStroke(1.dp, cs.outlineVariant),
     ) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (title != null) {
-                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(title, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = cs.primary)
             }
             content()
         }
     }
 }
 
+/** Небольшая квадратная метка (формат файла, версия, «Активна»). */
 @Composable
 fun Pill(text: String, modifier: Modifier = Modifier) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(50),
+        shape = MaterialTheme.shapes.extraSmall,
         color = MaterialTheme.colorScheme.primaryContainer,
         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
     ) {
         Text(
-            text, modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
-            style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold,
+            text, modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+            style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold,
         )
     }
 }
@@ -152,7 +199,7 @@ fun DropdownField(
             singleLine = true,
             label = { Text(label) },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
-            shape = RoundedCornerShape(20.dp),
+            shape = MaterialTheme.shapes.small,
             modifier = Modifier
                 .menuAnchor()
                 .fillMaxWidth(),
@@ -183,7 +230,7 @@ fun SwitchRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(MaterialTheme.shapes.small)
             .clickable(enabled = enabled) { onChecked(!checked) }
             .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -255,7 +302,7 @@ fun SiteBadge(domain: String, letter: String, color: Long, size: Dp = 48.dp, mod
     Box(
         modifier = modifier
             .size(size)
-            .clip(RoundedCornerShape(size * 0.3f))
+            .clip(RoundedCornerShape(size * 0.2f))
             .background(Color.White),
         contentAlignment = Alignment.Center,
     ) {
@@ -265,19 +312,5 @@ fun SiteBadge(domain: String, letter: String, color: Long, size: Dp = 48.dp, mod
         } else {
             Text(letter, color = Color(color), fontWeight = FontWeight.Bold, fontSize = (size.value * 0.45f).sp)
         }
-    }
-}
-
-/** Круглая подложка под значок. */
-@Composable
-fun IconCircle(icon: ImageVector, modifier: Modifier = Modifier, size: Dp = 40.dp) {
-    Box(
-        modifier = modifier
-            .size(size)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.primaryContainer),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(size * 0.55f))
     }
 }

@@ -26,8 +26,6 @@
     <string name="mode_audio">Audio %1$s</string>
     <string name="qmode_best">Best available</string>
     <string name="qmode_manual">Choose manually</string>
-    <string name="manual_hint">Manual choice of video and audio appears after the link is analyzed.</string>
-    <string name="quality_max">Quality (maximum)</string>
     <string name="quality_video">Video quality</string>
     <string name="quality_audio">Audio quality</string>
     <string name="quality_audio_auto">Best audio (auto)</string>
@@ -87,7 +85,6 @@
     <string name="channel_downloads_desc">Progress of the current download</string>
     <string name="channel_finished">Finished downloads</string>
     <string name="channel_finished_desc">Messages about finished files and errors</string>
-    <string name="history_subtitle">Everything you downloaded. If a file was deleted, its entry fades and you can download it again.</string>
     <string name="history_search">Search by title or link</string>
     <string name="history_count">Entries: %1$d</string>
     <string name="history_count_missing">Entries: %1$d · file deleted: %2$d</string>
@@ -125,18 +122,6 @@
     <string name="no_cookies_yet">No cookies yet — sign in first</string>
     <string name="save_session">Save session</string>
     <string name="appearance">Appearance</string>
-    <string name="theme_system">System</string>
-    <string name="theme_light">Light</string>
-    <string name="theme_dark">Dark</string>
-    <string name="dynamic_title">Dynamic colors (Material You)</string>
-    <string name="dynamic_desc">Colors adapt to your wallpaper</string>
-    <string name="dynamic_unavailable">Available on Android 12 and newer</string>
-    <string name="accent">Accent color</string>
-    <string name="accent_sakura">Sakura</string>
-    <string name="accent_sky">Sky</string>
-    <string name="accent_lavender">Lavender</string>
-    <string name="accent_mint">Mint</string>
-    <string name="accent_peach">Peach</string>
     <string name="language">Language</string>
     <string name="language_system">System default</string>
     <string name="downloads_defaults">Default download settings</string>
@@ -189,4 +174,26 @@
     <string name="quality_manual_short">manual</string>
     <string name="audio_auto_short">audio auto</string>
     <string name="kbps_fmt">%1$s kbps</string>
+    <string name="palette">Palette</string>
+    <string name="palette_default">Default</string>
+    <string name="palette_cream">Cream</string>
+    <string name="palette_sky">Sky</string>
+    <string name="palette_mint">Mint</string>
+    <string name="palette_violet">Violet</string>
+    <string name="palette_amber">Amber</string>
+    <string name="palette_graphite">Graphite</string>
+    <string name="palette_snow">Snow</string>
+    <string name="quality_label">Quality</string>
+    <string name="batch_open">Add several links</string>
+    <string name="batch_title">Several links</string>
+    <string name="batch_hint">Paste links, one per line</string>
+    <string name="batch_found">Links found: %1$d</string>
+    <string name="batch_add">Add %1$d</string>
+    <string name="batch_added">Added to queue: %1$d</string>
+    <string name="queue_remove">Remove from queue</string>
+    <string name="queue_first">Download next</string>
+    <string name="wifi_only">Wi-Fi only</string>
+    <string name="wifi_only_desc">Downloads wait for Wi-Fi and never use mobile data. Hotspots and other metered networks count as mobile data.</string>
+    <string name="status_wait_wifi">Waiting for Wi-Fi…</string>
+    <string name="palette_system" translatable="false">Material You</string>
 </resources>

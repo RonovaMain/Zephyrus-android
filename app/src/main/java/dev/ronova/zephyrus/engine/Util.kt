@@ -11,6 +11,16 @@ fun looksLikeUrl(text: String): Boolean = URL_RE.matches(text.trim())
 /** Достаёт первую ссылку из текста (например, из «Поделиться»). */
 fun extractUrl(text: String?): String? = text?.let { URL_IN_TEXT_RE.find(it)?.value?.trimEnd('.', ',', ')') }
 
+/** Все ссылки из текста (для вставки списка): по порядку, без повторов. */
+fun extractUrls(text: String?): List<String> {
+    if (text == null) return emptyList()
+    return URL_IN_TEXT_RE.findAll(text)
+        .map { it.value.trimEnd('.', ',', ')', ';') }
+        .filter { looksLikeUrl(it) }
+        .distinct()
+        .toList()
+}
+
 fun formatSize(bytes: Double?): String {
     if (bytes == null || bytes <= 0) return "—"
     val units = arrayOf("B", "KB", "MB", "GB", "TB")

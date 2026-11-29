@@ -1,6 +1,8 @@
 package dev.ronova.zephyrus.ui.history
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -10,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
@@ -18,18 +19,15 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -38,29 +36,29 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.ronova.zephyrus.R
 import dev.ronova.zephyrus.container
 import dev.ronova.zephyrus.data.HistoryItem
 import dev.ronova.zephyrus.engine.DlJob
 import dev.ronova.zephyrus.engine.FileStore
 import dev.ronova.zephyrus.engine.formatDate
 import dev.ronova.zephyrus.ui.components.Pill
+import dev.ronova.zephyrus.ui.components.ZTopBar
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import androidx.compose.ui.res.stringResource
-import dev.ronova.zephyrus.R
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HistoryScreen(onGoDownload: () -> Unit) {
     val context = LocalContext.current
@@ -82,40 +80,30 @@ fun HistoryScreen(onGoDownload: () -> Unit) {
     }
     val missing = filtered.count { presence[it.id] == false }
 
-    val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
-        modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
         containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            LargeTopAppBar(
-                title = { Text(stringResource(R.string.nav_history), fontWeight = FontWeight.Bold) },
+            ZTopBar(
+                title = stringResource(R.string.nav_history),
                 actions = {
                     IconButton(onClick = { confirmClear = true }, enabled = history.isNotEmpty()) {
                         Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.history_clear_title))
                     }
                 },
-                scrollBehavior = scroll,
-                colors = TopAppBarDefaults.largeTopAppBarColors(
-                    containerColor = Color.Transparent, scrolledContainerColor = cs.surfaceContainer,
-                ),
             )
         },
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding() + 4.dp, bottom = 24.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding() + 12.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        stringResource(R.string.history_subtitle),
-                        style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant,
-                    )
                     OutlinedTextField(
                         value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(),
-                        singleLine = true, shape = RoundedCornerShape(20.dp),
+                        singleLine = true, shape = MaterialTheme.shapes.small,
                         placeholder = { Text(stringResource(R.string.history_search)) },
                         leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
                         trailingIcon = {
@@ -154,6 +142,7 @@ fun HistoryScreen(onGoDownload: () -> Unit) {
                             DlJob(
                                 url = item.url, mode = item.mode, quality = item.quality, historyId = item.id,
                                 label = if (item.quality.startsWith("fmt:")) item.format else "",
+                                title = item.title,
                             )
                         )
                         onGoDownload()
@@ -180,30 +169,43 @@ fun HistoryScreen(onGoDownload: () -> Unit) {
     }
 }
 
+/**
+ * Карточка записи. Действие одно и зависит от состояния: файл на месте — «Открыть»,
+ * файл удалён — «Скачать повторно». Убрать запись из списка — значок корзины справа.
+ */
 @Composable
 private fun HistoryCard(item: HistoryItem, exists: Boolean, onOpen: () -> Unit, onRedo: () -> Unit, onDelete: () -> Unit) {
     val cs = MaterialTheme.colorScheme
     Card(
-        modifier = Modifier.fillMaxWidth().alpha(if (exists) 1f else 0.5f),
-        shape = RoundedCornerShape(24.dp),
+        modifier = Modifier.fillMaxWidth().alpha(if (exists) 1f else 0.6f),
+        shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(containerColor = cs.surfaceContainerLow),
+        border = BorderStroke(1.dp, cs.outlineVariant),
     ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = androidx.compose.ui.Alignment.Top) {
-                Text(
-                    item.title, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f),
-                )
-                IconButton(onClick = onDelete) { Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.history_delete_entry)) }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        Column(Modifier.padding(start = 16.dp, top = 14.dp, end = 8.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                item.title, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(end = 8.dp),
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Pill(item.format)
                 Text(formatDate(item.createdAt), style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant)
             }
-            Text(item.url, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilledTonalButton(onClick = onOpen, enabled = exists) { Text(stringResource(R.string.open)) }
-                OutlinedButton(onClick = onRedo, enabled = !exists) { Text(stringResource(R.string.history_redo)) }
+            Text(
+                item.url, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant,
+                modifier = Modifier.padding(end = 8.dp),
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (exists) {
+                    FilledTonalButton(onClick = onOpen, shape = MaterialTheme.shapes.small) { Text(stringResource(R.string.open)) }
+                } else {
+                    OutlinedButton(onClick = onRedo, shape = MaterialTheme.shapes.small) { Text(stringResource(R.string.history_redo)) }
+                }
+                Box(Modifier.weight(1f))
+                IconButton(onClick = onDelete) {
+                    Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.history_delete_entry), tint = cs.onSurfaceVariant)
+                }
             }
         }
     }

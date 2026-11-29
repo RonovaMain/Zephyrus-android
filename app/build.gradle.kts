@@ -16,8 +16,8 @@ android {
         applicationId = "dev.ronova.zephyrus"
         minSdk = 29
         targetSdk = 35
-        versionCode = 3
-        versionName = "1.2.8"
+        versionCode = 4
+        versionName = "1.3.6"
     }
 
     signingConfigs {

@@ -13,6 +13,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -29,6 +30,7 @@ data class DlJob(
     val playlist: Boolean = false,
     val session: String = "auto",     // auto | none | <id профиля>
     val label: String = "",           // подпись формата при ручном выборе
+    val title: String = "",           // название для очереди (пусто — показываем ссылку)
     val historyId: Long? = null,      // при повторной загрузке обновляем запись истории
 )
 
@@ -76,6 +78,28 @@ class DownloadCenter(
         _state.update { it.copy(queue = snapshot) }
         DownloadService.start(app)
         ensureWorker()
+    }
+
+    /** Убрать одну загрузку из очереди (текущую это не затрагивает). */
+    fun removeFromQueue(id: Int) {
+        val snapshot = synchronized(lock) {
+            queue.removeAll { it.id == id }
+            queue.toList()
+        }
+        _state.update { it.copy(queue = snapshot) }
+    }
+
+    /** Поставить загрузку первой в очереди — она начнётся сразу после текущей. */
+    fun moveToFront(id: Int) {
+        val snapshot = synchronized(lock) {
+            val index = queue.indexOfFirst { it.id == id }
+            if (index > 0) {
+                val job = queue.removeAt(index)
+                queue.addFirst(job)
+            }
+            queue.toList()
+        }
+        _state.update { it.copy(queue = snapshot) }
     }
 
     fun clearQueue() {
@@ -128,6 +152,15 @@ class DownloadCenter(
         if (!engine.awaitReady()) {
             finish(job, false, R.string.msg_engine_not_ready, emptyList(), engine.state.value.error.orEmpty())
             return
+        }
+        // режим «Только по Wi-Fi»: ждём безлимитную сеть, отмена работает и во время ожидания
+        if (settings.state.value.wifiOnly && !NetworkState.isUnmetered(app)) {
+            _state.update { it.copy(progress = it.progress.copy(statusRes = R.string.status_wait_wifi, indeterminate = true)) }
+            while (!cancelled && settings.state.value.wifiOnly && !NetworkState.isUnmetered(app)) delay(2000)
+            if (cancelled) {
+                finish(job, false, R.string.msg_cancelled, emptyList())
+                return
+            }
         }
         val s = settings.state.value
         val base = app.getExternalFilesDir(null) ?: app.filesDir

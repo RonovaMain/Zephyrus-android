@@ -4,9 +4,7 @@ import android.content.Context
 import kotlinx.coroutines.flow.MutableStateFlow
 
 data class Settings(
-    val themeMode: String = "system",          // system | light | dark
-    val dynamicColor: Boolean = true,          // Material You (Android 12+)
-    val accent: String = "sakura",             // запасная палитра, если динамические цвета выключены
+    val theme: String = "default",             // ключ палитры (см. ui/theme/Theme.kt) или "system" — Material You
     val formatMode: String = "video",          // video | audio
     val videoQuality: String = "best",
     val audioQuality: String = "192",
@@ -22,6 +20,7 @@ data class Settings(
     val rateLimit: String = "",
     val fragments: Int = 4,
     val proxy: String = "",
+    val wifiOnly: Boolean = false,             // загрузки ждут Wi-Fi и не используют мобильный интернет
     val notifications: Boolean = true,
     val autoUpdate: Boolean = true,            // автообновление yt-dlp: при первом запуске и ~раз в 2 дня
 )
@@ -46,9 +45,7 @@ class SettingsStore(context: Context) {
         val d = Settings()
         fun s(key: String, def: String) = prefs.getString(key, def) ?: def
         return Settings(
-            themeMode = s("themeMode", d.themeMode),
-            dynamicColor = prefs.getBoolean("dynamicColor", d.dynamicColor),
-            accent = s("accent", d.accent),
+            theme = s("theme", d.theme),
             formatMode = s("formatMode", d.formatMode),
             videoQuality = s("videoQuality", d.videoQuality),
             audioQuality = s("audioQuality", d.audioQuality),
@@ -64,6 +61,7 @@ class SettingsStore(context: Context) {
             rateLimit = s("rateLimit", d.rateLimit),
             fragments = prefs.getInt("fragments", d.fragments),
             proxy = s("proxy", d.proxy),
+            wifiOnly = prefs.getBoolean("wifiOnly", d.wifiOnly),
             notifications = prefs.getBoolean("notifications", d.notifications),
             autoUpdate = prefs.getBoolean("autoUpdate", d.autoUpdate),
         )
@@ -71,9 +69,7 @@ class SettingsStore(context: Context) {
 
     private fun save(s: Settings) {
         prefs.edit()
-            .putString("themeMode", s.themeMode)
-            .putBoolean("dynamicColor", s.dynamicColor)
-            .putString("accent", s.accent)
+            .putString("theme", s.theme)
             .putString("formatMode", s.formatMode)
             .putString("videoQuality", s.videoQuality)
             .putString("audioQuality", s.audioQuality)
@@ -89,6 +85,7 @@ class SettingsStore(context: Context) {
             .putString("rateLimit", s.rateLimit)
             .putInt("fragments", s.fragments)
             .putString("proxy", s.proxy)
+            .putBoolean("wifiOnly", s.wifiOnly)
             .putBoolean("notifications", s.notifications)
             .putBoolean("autoUpdate", s.autoUpdate)
             .apply()

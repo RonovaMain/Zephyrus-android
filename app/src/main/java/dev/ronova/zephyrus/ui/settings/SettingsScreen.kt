@@ -10,10 +10,11 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -21,26 +22,19 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.LargeTopAppBar
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -50,35 +44,37 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.ronova.zephyrus.AppInfo
 import dev.ronova.zephyrus.AppLocale
 import dev.ronova.zephyrus.BuildConfig
+import dev.ronova.zephyrus.R
 import dev.ronova.zephyrus.container
 import dev.ronova.zephyrus.engine.UpdateScheduler
 import dev.ronova.zephyrus.engine.YtDlpArgs
 import dev.ronova.zephyrus.engine.formatDate
 import dev.ronova.zephyrus.ui.components.DropdownField
-import dev.ronova.zephyrus.ui.components.GradientButton
+import dev.ronova.zephyrus.ui.components.FlatProgress
 import dev.ronova.zephyrus.ui.components.Pill
+import dev.ronova.zephyrus.ui.components.PrimaryButton
 import dev.ronova.zephyrus.ui.components.SectionCard
 import dev.ronova.zephyrus.ui.components.StatTile
 import dev.ronova.zephyrus.ui.components.SwitchRow
 import dev.ronova.zephyrus.ui.components.ZIcons
+import dev.ronova.zephyrus.ui.components.ZTopBar
 import dev.ronova.zephyrus.ui.components.ZephyrusLogo
-import dev.ronova.zephyrus.ui.theme.AccentNames
-import dev.ronova.zephyrus.ui.theme.brandScheme
+import dev.ronova.zephyrus.ui.theme.Palettes
+import dev.ronova.zephyrus.ui.theme.THEME_SYSTEM
 import kotlin.math.roundToInt
-import androidx.compose.ui.res.stringResource
-import dev.ronova.zephyrus.R
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen() {
     val context = LocalContext.current
@@ -89,7 +85,6 @@ fun SettingsScreen() {
     val dl by c.downloads.state.collectAsStateWithLifecycle()
     var resetKey by remember { mutableIntStateOf(0) }
     var confirmReset by remember { mutableStateOf(false) }
-    val dynamicAvailable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
     fun openUrl(url: String) {
         try {
@@ -99,37 +94,35 @@ fun SettingsScreen() {
         }
     }
 
-    val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
-        modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
         containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        topBar = {
-            LargeTopAppBar(
-                title = { Text(stringResource(R.string.nav_settings), fontWeight = FontWeight.Bold) },
-                scrollBehavior = scroll,
-                colors = TopAppBarDefaults.largeTopAppBarColors(
-                    containerColor = Color.Transparent, scrolledContainerColor = cs.surfaceContainer,
-                ),
-            )
-        },
+        topBar = { ZTopBar(title = stringResource(R.string.nav_settings)) },
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding() + 8.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding() + 12.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             // ---------------- оформление ----------------
             item {
                 SectionCard(title = stringResource(R.string.appearance)) {
-                    val modes = listOf("system" to stringResource(R.string.theme_system), "light" to stringResource(R.string.theme_light), "dark" to stringResource(R.string.theme_dark))
-                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                        modes.forEachIndexed { i, (value, label) ->
-                            SegmentedButton(
-                                selected = s.themeMode == value,
-                                onClick = { c.settings.update { copy(themeMode = value) } },
-                                shape = SegmentedButtonDefaults.itemShape(index = i, count = modes.size),
-                            ) { Text(label) }
+                    Text(stringResource(R.string.palette), style = MaterialTheme.typography.bodyLarge)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Palettes.forEach { p ->
+                            PaletteSwatch(
+                                bg = Color(p.bg), accent = Color(p.accent), name = stringResource(p.nameRes),
+                                selected = s.theme == p.key,
+                                onClick = { c.settings.update { copy(theme = p.key) } },
+                            )
+                        }
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                            PaletteSwatch(
+                                bg = cs.surfaceVariant, accent = dynamicDarkColorScheme(context).primary,
+                                name = stringResource(R.string.palette_system),
+                                selected = s.theme == THEME_SYSTEM,
+                                onClick = { c.settings.update { copy(theme = THEME_SYSTEM) } },
+                            )
                         }
                     }
                     var language by remember { mutableStateOf(AppLocale.current(context)) }
@@ -143,25 +136,6 @@ fun SettingsScreen() {
                             context.findActivity()?.let { AppLocale.set(it, tag) }
                         },
                     )
-                    SwitchRow(
-                        title = stringResource(R.string.dynamic_title),
-                        description = if (dynamicAvailable) stringResource(R.string.dynamic_desc)
-                        else stringResource(R.string.dynamic_unavailable),
-                        checked = s.dynamicColor && dynamicAvailable,
-                        onChecked = { v -> c.settings.update { copy(dynamicColor = v) } },
-                        enabled = dynamicAvailable,
-                    )
-                    if (!(s.dynamicColor && dynamicAvailable)) {
-                        Text(stringResource(R.string.accent), style = MaterialTheme.typography.labelLarge, color = cs.onSurfaceVariant)
-                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                            AccentNames.forEach { (key, nameRes) ->
-                                AccentSwatch(
-                                    key = key, name = stringResource(nameRes), selected = s.accent == key,
-                                    onClick = { c.settings.update { copy(accent = key) } },
-                                )
-                            }
-                        }
-                    }
                 }
             }
 
@@ -202,6 +176,12 @@ fun SettingsScreen() {
             // ---------------- сеть ----------------
             item {
                 SectionCard(title = stringResource(R.string.network)) {
+                    SwitchRow(
+                        title = stringResource(R.string.wifi_only),
+                        description = stringResource(R.string.wifi_only_desc),
+                        checked = s.wifiOnly,
+                        onChecked = { v -> c.settings.update { copy(wifiOnly = v) } },
+                    )
                     SettingTextField(
                         label = stringResource(R.string.rate_limit), value = s.rateLimit, placeholder = stringResource(R.string.rate_limit_hint),
                         resetKey = resetKey,
@@ -239,15 +219,18 @@ fun SettingsScreen() {
                                 style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant,
                             )
                         }
-                        OutlinedButton(onClick = {
-                            try {
-                                context.startActivity(
-                                    Intent(android.app.DownloadManager.ACTION_VIEW_DOWNLOADS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                )
-                            } catch (e: Exception) {
-                                // нет приложения «Загрузки»
-                            }
-                        }) { Text(stringResource(R.string.open)) }
+                        OutlinedButton(
+                            onClick = {
+                                try {
+                                    context.startActivity(
+                                        Intent(android.app.DownloadManager.ACTION_VIEW_DOWNLOADS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    )
+                                } catch (e: Exception) {
+                                    // нет приложения «Загрузки»
+                                }
+                            },
+                            shape = MaterialTheme.shapes.small,
+                        ) { Text(stringResource(R.string.open)) }
                     }
                 }
             }
@@ -275,13 +258,13 @@ fun SettingsScreen() {
                         ),
                         style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant,
                     )
-                    GradientButton(
+                    PrimaryButton(
                         text = stringResource(R.string.update_engine),
                         onClick = { c.engine.update() },
                         enabled = engine.ready && !engine.updating && dl.idle,
-                        icon = ZIcons.Download,
+                        icon = ZIcons.Refresh,
                     )
-                    if (engine.updating) LinearProgressIndicator(Modifier.fillMaxWidth())
+                    if (engine.updating) FlatProgress(null)
                     if (engine.updateMessageRes != 0) {
                         val detail = if (engine.updateOk == false && engine.updateDetail.isNotEmpty()) "\n" + engine.updateDetail else ""
                         Text(
@@ -311,9 +294,9 @@ fun SettingsScreen() {
             item {
                 SectionCard(title = stringResource(R.string.about)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        ZephyrusLogo(72.dp)
+                        ZephyrusLogo(56.dp)
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
                             Pill(stringResource(R.string.version_fmt, BuildConfig.VERSION_NAME))
                         }
                     }
@@ -325,19 +308,37 @@ fun SettingsScreen() {
                         Text(stringResource(R.string.author), style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
                         Pill(AppInfo.AUTHOR)
                     }
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        OutlinedButton(onClick = { openUrl(AppInfo.GITHUB_URL) }) { Text("GitHub  ↗") }
-                        FilledTonalButton(
-                            onClick = { openUrl(AppInfo.BOOSTY_URL) },
+                    // две равноправные ссылки в одинаковом оформлении
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = { openUrl(AppInfo.GITHUB_URL) },
                             modifier = Modifier.weight(1f),
-                        ) { Text(stringResource(R.string.support_project) + "  ↗", maxLines = 1) }
+                            shape = MaterialTheme.shapes.small,
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                        ) { Text("GitHub", maxLines = 1) }
+                        OutlinedButton(
+                            onClick = { openUrl(AppInfo.BOOSTY_URL) },
+                            modifier = Modifier.weight(1.5f),
+                            shape = MaterialTheme.shapes.small,
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                        ) { Text(stringResource(R.string.support_project), maxLines = 1, overflow = TextOverflow.Ellipsis) }
                     }
                     Text(
                         stringResource(R.string.license_note, AppInfo.LICENSE),
                         style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant,
                     )
-                    TextButton(onClick = { confirmReset = true }) { Text(stringResource(R.string.reset_settings), color = cs.error) }
                 }
+            }
+
+            // ---------------- сброс: отдельно от «О программе» ----------------
+            item {
+                OutlinedButton(
+                    onClick = { confirmReset = true },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.small,
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = cs.error),
+                    border = BorderStroke(1.dp, cs.error.copy(alpha = 0.5f)),
+                ) { Text(stringResource(R.string.reset_settings)) }
             }
         }
     }
@@ -381,25 +382,41 @@ private fun SettingTextField(
         placeholder = { Text(placeholder) },
         singleLine = true,
         enabled = enabled,
-        shape = RoundedCornerShape(20.dp),
+        shape = MaterialTheme.shapes.small,
     )
 }
 
+/** Образец палитры: круг цвета фона с точкой акцента. Плоско, без переливов. */
 @Composable
-private fun AccentSwatch(key: String, name: String, selected: Boolean, onClick: () -> Unit) {
-    val scheme = brandScheme(key, false)
-    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+private fun PaletteSwatch(bg: Color, accent: Color, name: String, selected: Boolean, onClick: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    Column(
+        Modifier
+            .width(76.dp)
+            .clip(MaterialTheme.shapes.small)
+            .clickable(onClick = onClick)
+            .padding(vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
         Box(
             Modifier
-                .size(48.dp)
+                .size(44.dp)
                 .clip(CircleShape)
-                .background(Brush.linearGradient(listOf(scheme.primaryContainer, scheme.tertiary)))
-                .then(
-                    if (selected) Modifier.border(BorderStroke(3.dp, MaterialTheme.colorScheme.onSurface), CircleShape) else Modifier
-                )
-                .clickable(onClick = onClick)
+                .background(bg)
+                .border(
+                    BorderStroke(if (selected) 3.dp else 1.dp, if (selected) cs.onSurface else cs.outline),
+                    CircleShape,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(Modifier.size(18.dp).clip(CircleShape).background(accent))
+        }
+        Text(
+            name, style = MaterialTheme.typography.labelSmall,
+            color = if (selected) cs.onSurface else cs.onSurfaceVariant,
+            maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
         )
-        Text(name, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
