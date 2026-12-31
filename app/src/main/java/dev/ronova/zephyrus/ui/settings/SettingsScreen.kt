@@ -1,3 +1,22 @@
+/*
+ * Copyright (c) 2026 Ronova
+ * SettingsScreen.kt is part of Zephyrus.
+ *
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
 package dev.ronova.zephyrus.ui.settings
 
 import android.app.Activity
@@ -5,6 +24,7 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.runtime.saveable.rememberSaveable
 import android.os.Build
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -77,6 +97,7 @@ import kotlin.math.roundToInt
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen() {
+    var donate by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
     val c = context.container
     val cs = MaterialTheme.colorScheme
@@ -317,11 +338,19 @@ fun SettingsScreen() {
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                         ) { Text("GitHub", maxLines = 1) }
                         OutlinedButton(
-                            onClick = { openUrl(AppInfo.BOOSTY_URL) },
+                            onClick = { donate = true },
                             modifier = Modifier.weight(1.5f),
                             shape = MaterialTheme.shapes.small,
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                         ) { Text(stringResource(R.string.support_project), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                    }
+                    if (donate) DonateDialog(onBoosty = { openUrl(AppInfo.BOOSTY_URL) }, onDismiss = { donate = false })
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(R.string.license_link to "LICENSE", R.string.libraries_link to "THIRD-PARTY-NOTICES.md").forEach { (title, file) ->
+                            TextButton(onClick = { openUrl("${AppInfo.GITHUB_URL.trimEnd('/')}/blob/main/$file") }, modifier = Modifier.weight(1f)) {
+                                Text(stringResource(title))
+                            }
+                        }
                     }
                     Text(
                         stringResource(R.string.license_note, AppInfo.LICENSE),

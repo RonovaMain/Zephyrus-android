@@ -1,3 +1,22 @@
+/*
+ * Copyright (c) 2026 Ronova
+ * YtDlpArgs.kt is part of Zephyrus.
+ *
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
 package dev.ronova.zephyrus.engine
 
 import android.content.Context
@@ -21,7 +40,14 @@ data class InfoSummary(
     val count: Int,
     val videos: List<FormatOption>,
     val audios: List<FormatOption>,
+    /** Доступные разрешения для каждого контейнера (mp4/mkv/webm), по убыванию. */
+    val qualities: Map<String, List<QualityInfo>> = emptyMap(),
+    val aacBytes: Long? = null,
+    val opusBytes: Long? = null,
 )
+
+/** res — меньшая сторона кадра (как в yt-dlp), bytes — примерный вес видео вместе со звуком. */
+data class QualityInfo(val res: Int, val fps: Int, val bytes: Long?)
 
 data class ProgressUi(
     val percent: Float = 0f,
@@ -291,8 +317,17 @@ object YtDlpArgs {
             val first = entries.optJSONObject(0)
             thumb = first?.str("thumbnail").orEmpty()
         }
-        val (videos, audios) = if (isPlaylist) Pair(emptyList<FormatOption>(), emptyList<FormatOption>()) else summarizeFormats(d.optJSONArray("formats"))
+        val (videos, audios) = if (isPlaylist) Pair(emptyList<FormatOption>(), emptyList<FormatOption>()) else summarizeFormats(d.optJSONArray("formats"), d.num("duration"))
+        val formats = if (isPlaylist) null else d.optJSONArray("formats")
+        val list = (0 until (formats?.length() ?: 0)).mapNotNull { formats?.optJSONObject(it) }
+            .filter { it.str("protocol") != "mhtml" && it.str("format_note") != "storyboard" }
+        val dur = d.num("duration")
+        val aac = bestAudio(list, "mp4a")
+        val opus = bestAudio(list, "opus")
         return InfoSummary(
+            qualities = VIDEO_CONTAINERS.associateWith { qualities(list, it, dur, aac, opus) },
+            aacBytes = aac?.takeIf { it.str("acodec").orEmpty().startsWith("mp4a") }?.let { bytes(it, dur) },
+            opusBytes = opus?.takeIf { it.str("acodec") == "opus" }?.let { bytes(it, dur) },
             title = d.str("title") ?: d.str("id") ?: "",      // пустое название интерфейс заменит на «Без названия»
             uploader = d.str("uploader") ?: d.str("channel") ?: "",
             durationSec = d.num("duration")?.toLong(),
@@ -320,14 +355,60 @@ object YtDlpArgs {
         return if (c.isNotEmpty() && c != "none") c.substringBefore('.').uppercase() else ""
     }
 
-    private fun sizeText(f: JSONObject): String {
-        val n = f.num("filesize") ?: f.num("filesize_approx") ?: return ""
+    private fun bytes(f: JSONObject, duration: Double?): Long? {
+        val exact = f.num("filesize") ?: f.num("filesize_approx")
+        if (exact != null && exact > 0) return exact.toLong()
+        val tbr = f.num("tbr") ?: return null   // кбит/с
+        return if (duration != null && tbr > 0) (tbr * 125 * duration).toLong() else null
+    }
+
+    fun sizeText(n: Long?): String {
+        if (n == null || n <= 0) return ""
         val mb = n / 1024.0 / 1024.0
-        return if (mb >= 1024) "~%.1f GB".format(mb / 1024.0) else "~%.0f MB".format(mb)
+        return when {
+            mb >= 1024 -> "~%.1f GB".format(mb / 1024.0)
+            mb >= 10 -> "~%.0f MB".format(mb)
+            else -> "~%.1f MB".format(mb)
+        }
+    }
+
+    private fun bestAudio(list: List<JSONObject>, preferred: String): JSONObject? =
+        list.filter { hasCodec(it.str("acodec")) && !hasCodec(it.str("vcodec")) }.maxWithOrNull(
+            compareBy<JSONObject> { it.str("acodec").orEmpty().startsWith(preferred) }
+                .thenBy { it.num("abr") ?: it.num("tbr") ?: 0.0 }
+        )
+
+    /** Повторяет сортировку `-S res,vcodec` из [downloadOptions], чтобы вес совпадал с тем, что скачается. */
+    private fun qualities(list: List<JSONObject>, container: String, duration: Double?, aac: JSONObject?, opus: JSONObject?): List<QualityInfo> {
+        fun res(f: JSONObject): Int {
+            val h = f.num("height")?.toInt() ?: 0
+            val w = f.num("width")?.toInt() ?: 0
+            return if (w in 1 until h) w else h
+        }
+        fun codecRank(f: JSONObject): Int {
+            val name = codecName(f.str("vcodec"))
+            val wanted = when (container) { "mp4" -> "H.264"; "webm" -> "VP9"; else -> "AV1" }
+            return if (name == wanted) 3 else when (name) { "VP9" -> 2; "HEVC" -> 1; else -> 0 }
+        }
+        val audio = if (container == "mp4") aac else opus
+        return list.filter { hasCodec(it.str("vcodec")) && res(it) > 0 }
+            .groupBy { res(it) }
+            .map { (r, group) ->
+                val pick = group.maxWithOrNull(
+                    compareBy<JSONObject> { !hasCodec(it.str("acodec")) }
+                        .thenBy { codecRank(it) }
+                        .thenBy { it.num("fps") ?: 0.0 }
+                        .thenBy { it.num("tbr") ?: 0.0 }
+                )!!
+                var size = bytes(pick, duration)
+                if (!hasCodec(pick.str("acodec")) && audio != null) size = size?.let { it + (bytes(audio, duration) ?: 0L) }
+                QualityInfo(r, Math.round(pick.num("fps") ?: 0.0).toInt(), size)
+            }
+            .sortedByDescending { it.res }
     }
 
     /** Два списка для ручного выбора: видео (отдельно) и звук (отдельно). Если сайт даёт только готовые форматы — они попадают в видео с muxed=true. */
-    fun summarizeFormats(formats: JSONArray?): Pair<List<FormatOption>, List<FormatOption>> {
+    fun summarizeFormats(formats: JSONArray?, duration: Double? = null): Pair<List<FormatOption>, List<FormatOption>> {
         val videoOnly = LinkedHashMap<String, VideoCand>()
         val muxed = LinkedHashMap<String, VideoCand>()
         val audio = LinkedHashMap<String, AudioCand>()
@@ -344,7 +425,7 @@ object YtDlpArgs {
                 val fpsText = if (fps > 30) fps.toString() else ""
                 val tbr = f.num("tbr") ?: f.num("vbr") ?: 0.0
                 var label = "${height}p$fpsText · ${codecName(vc)} · ${f.str("ext").orEmpty()}"
-                val size = sizeText(f)
+                val size = sizeText(bytes(f, duration))
                 if (size.isNotEmpty()) label += " · $size"
                 val withAudio = hasCodec(ac)
                 val cand = VideoCand(FormatOption(id, label, height, withAudio), fps, tbr)
@@ -359,7 +440,7 @@ object YtDlpArgs {
                 var label = if (abr > 0) "%.0f kbps · %s · %s".format(abr, codec, f.str("ext").orEmpty())
                 else "$codec · ${f.str("ext").orEmpty()}"
                 if (lang.isNotEmpty()) label += " · $lang"
-                val size = sizeText(f)
+                val size = sizeText(bytes(f, duration))
                 if (size.isNotEmpty()) label += " · $size"
                 val key = "${Math.round(abr / 8)}|$codec|$lang"
                 val old = audio[key]

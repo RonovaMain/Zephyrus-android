@@ -1,56 +1,80 @@
-# Zephyrus для Android
+<div align="center">
 
-Zephyrus — это современный медиа-загрузчик для Android на базе **yt-dlp** и **FFmpeg**, выполненный в строгом минималистичном стиле на базе Material 3. Приложение является мобильной версией настольного [Zephyrus](https://github.com/RonovaMain/Zephyrus) и предлагает тот же интерфейс, вкладки и философию удобства в использовании.
+<img src="docs/icon.svg" width="112" alt="Zephyrus">
 
-## Возможности
+# Zephyrus
 
-* **Широкая поддержка источников:** Скачивание видео и аудио с сотен сайтов, поддерживаемых движком yt-dlp.
-* **Гибкие форматы:** Видео (MP4, MKV, WEBM) и аудио (MP3, M4A, OPUS, FLAC, WAV).
-* **Управление качеством:** Автоматический выбор лучшего качества или ручной выбор (раздельный выбор видео- и аудиопотоков с последующей склейкой через FFmpeg).
-* **Информативный предпросмотр:** Отображение обложки, названия, автора и длительности медиафайла до начала загрузки.
-* **Продвинутый менеджер загрузок:** Поддержка скачивания плейлистов целиком, возможность отмены и отображение прогресса в реальном времени (процент, скорость, оставшееся время, размер).
-* **Управляемая очередь:** Очередь показывает названия, а не сырые ссылки. Любую загрузку можно убрать из очереди или поставить следующей.
-* **Список ссылок:** Вставьте сразу много ссылок — по одной на строку — и они все встанут в очередь с текущими настройками. Если в буфере обмена несколько ссылок, кнопка «Вставить» предложит добавить их все.
-* **Только по Wi-Fi:** Загрузки ждут безлимитную сеть и не расходуют мобильный интернет; ожидание можно отменить.
-* **Фоновая работа:** Работа через службу переднего плана (Foreground Service) с управлением через уведомление.
-* **Интеграция в систему:** Быстрая отправка ссылок в приложение через системное меню «Поделиться» из браузеров, YouTube и других клиентов.
-* **Управление сессиями:** Вход в аккаунты через встроенный браузер для скачивания приватного или возрастного контента. Поддержка нескольких профилей на один сайт с безопасным шифрованием ключом из Android Keystore, а также импорт внешних файлов `cookies.txt`.
-* **Умная история:** Полноценный поиск по загрузкам. У каждой записи одно понятное действие: «Открыть», если файл на месте, или «Скачать повторно», если он был удалён.
-* **Дополнительные функции:** Встраивание обложек, метаданных и субтитров, поддержка SponsorBlock, ограничение скорости и работа через прокси.
-* **Строгий интерфейс:** Плоские однотонные палитры без градиентов: по умолчанию тёмный «пепел» с коралловым акцентом, а также кремовая, небесная, мятная, фиолетовая, янтарная, графитовая и снежная. На Android 12+ доступны ещё цвета из обоев (Material You).
-* **Автономность:** Обновление движка yt-dlp одной кнопкой прямо из настроек. Приложение сохраняет файлы в публичную папку `Загрузки/Zephyrus` и не требует избыточных разрешений на доступ к хранилищу.
+**Modern open-source media downloader for Android** · yt-dlp + FFmpeg + Jetpack Compose
 
----
+**English** · [Русский](README_RU.md)
 
-## Установка
+[![Release](https://img.shields.io/github/v/release/RonovaMain/Zephyrus-android?style=for-the-badge&color=F0675B)](https://github.com/RonovaMain/Zephyrus-android/releases)
+![Android 10+](https://img.shields.io/badge/Android-10%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white)
+[![GPLv3](https://img.shields.io/badge/License-GPLv3-blue?style=for-the-badge)](LICENSE)
 
-1. Перейдите в раздел **Releases** данного репозитория.
-2. Скачайте APK-файл, соответствующий архитектуре вашего устройства. Если вы не уверены, используйте универсальную сборку: `Zephyrus-<версия>-universal.apk`.
-   * `arm64-v8a` — большинство современных смартфонов и планшетов.
-   * `armeabi-v7a` — старые 32-битные устройства.
-   * `x86_64` / `x86` — эмуляторы для ПК.
-3. Откройте скачанный файл и разрешите установку приложений из используемого источника.
+[<img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" height="52" alt="Get it on Obtainium">](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/RonovaMain/Zephyrus-android)
 
-**Системные требования:** Android 10 (API 29) или новее.
+</div>
 
----
+The Android version of [Zephyrus](https://github.com/RonovaMain/Zephyrus): strict, flat, minimal.
 
-## Известные ограничения
+## ✨ Features
 
-* **Авторизация через Google:** Встроенный компонент Android WebView может блокировать попытки входа в аккаунты Google (YouTube) из соображений безопасности. В качестве альтернативного решения используйте экспорт файла `cookies.txt` через сторонние браузерные расширения на ПК/смартфоне с последующим нажатием кнопки «Импорт cookies.txt» в приложении.
-* **Чтение Cookies:** Из-за ограничений безопасности Android, WebView не предоставляет возможность сквозного чтения всех куки-файлов. Приложение запрашивает их только для базовых, известных доменов. Для специфических или региональных сайтов рекомендуется использовать ручной импорт `cookies.txt`.
-* **Локализация:** Интерфейс доступен на английском, русском, украинском и белорусском языках.
+* **Real qualities and sizes:** see what a particular video offers and the approximate size of each option.
+* **Many sources:** hundreds of sites supported by yt-dlp.
+* **Formats:** MP4, MKV, WEBM; MP3, M4A, OPUS, FLAC, WAV; manual stream selection.
+* **Queue:** playlists, link lists, progress, cancel and reorder, Wi-Fi only mode, background downloads.
+* **Share to Zephyrus** from browsers and other apps.
+* **Sessions:** in-app sign-in, several profiles, encrypted with Android Keystore, `cookies.txt` import.
+* **History** with search and re-download.
+* **Extras:** thumbnails, metadata, subtitles, SponsorBlock, speed limit, proxy, one-tap yt-dlp update.
+* **Themes:** flat palettes and Material You.
 
----
+## 📦 Installation
 
-## Отказ от ответственности
+1. Open [Releases](https://github.com/RonovaMain/Zephyrus-android/releases).
+2. Download the APK for your device (`universal` if unsure).
+3. Allow installation from that source. Android 10 or newer is required.
 
-Zephyrus является исключительно инструментом для автоматизации загрузки и предоставляется «как есть». Используйте приложение только для скачивания контента, на который вы имеете законное право, и в соответствии с условиями использования целевых платформ, а также законодательством вашей страны. Автор проекта не несёт ответственности за любые случаи неправомерного использования программы.
+Files are saved to `Download/Zephyrus`.
 
----
+## ⚠️ Limitations
 
-## Лицензия
+Google may block sign-in inside WebView; import `cookies.txt` instead. Interface languages: English, Russian, Ukrainian, Belarusian.
 
-Проект Zephyrus распространяется под лицензией **GNU General Public License v3.0**. Полный текст лицензии доступен в файле [LICENSE](LICENSE).
+## Disclaimer
 
-Copyright © 2026 RonovaDev
+Provided “as is”. Download only content you have the right to, following the platform’s terms and your local laws.
+
+## 💜 Support the Project
+
+**Zephyrus** is free, open source and has no ads or trackers. I develop it **on my own**. If it has been useful to you, you can support its development.
+
+<p align="center">
+  <a href="https://boosty.to/ronovamain/donate"><img src="https://img.shields.io/badge/Boosty-Support-F15F2C?style=for-the-badge&logo=boosty&logoColor=white" alt="Boosty"></a>
+</p>
+
+![USDT](https://img.shields.io/badge/USDT-TRC--20-26A17B?style=for-the-badge&logo=tether&logoColor=white)
+
+```
+TXGfjW6bZvr1nv4j9Fsz6e6zCyTujV9Ggk
+```
+
+![Bitcoin](https://img.shields.io/badge/Bitcoin-BTC-F7931A?style=for-the-badge&logo=bitcoin&logoColor=white)
+
+```
+bc1qhyw7psz68hs0w0p87lz46cy7hnr83ww2nlcvp8
+```
+
+> [!WARNING]
+> Send USDT only over the **TRC-20 (Tron)** network and BTC only over the **Bitcoin** network.
+
+<sub>Hover over an address and press the copy button.</sub>
+
+A ⭐ on the repository helps too. Thank you!
+
+## ⚖️ License
+
+[GNU GPL v3.0](LICENSE) · [Third-party libraries](THIRD-PARTY-NOTICES.md)
+
+Copyright © 2026 Ronova

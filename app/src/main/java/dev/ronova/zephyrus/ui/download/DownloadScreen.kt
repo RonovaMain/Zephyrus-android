@@ -1,3 +1,22 @@
+/*
+ * Copyright (c) 2026 Ronova
+ * DownloadScreen.kt is part of Zephyrus.
+ *
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
 package dev.ronova.zephyrus.ui.download
 
 import android.graphics.Bitmap
@@ -128,6 +147,7 @@ fun DownloadScreen() {
     var manual by rememberSaveable { mutableStateOf(false) }
     var videoSel by rememberSaveable { mutableStateOf("") }
     var audioSel by rememberSaveable { mutableStateOf("") }
+    var pickedRes by rememberSaveable { mutableStateOf("") }
     var session by rememberSaveable { mutableStateOf("auto") }
     var error by remember { mutableStateOf<String?>(null) }
     var showLog by remember { mutableStateOf(false) }
@@ -169,6 +189,15 @@ fun DownloadScreen() {
     val muxedOnly = videos.isNotEmpty() && videos.first().muxed
     val showAudioPick = audioMode || (!muxedOnly && audios.isNotEmpty())
 
+    val qualities = ready?.info?.qualities?.get(settings.videoContainer).orEmpty()
+    val wanted = pickedRes.ifEmpty { settings.videoQuality }
+    val selectedRes = wanted.toIntOrNull()?.let { max ->
+        (qualities.firstOrNull { it.res <= max } ?: qualities.lastOrNull())?.res?.toString()
+    } ?: "best"
+    val showList = !audioMode && qualities.isNotEmpty()
+
+    LaunchedEffect(url) { pickedRes = "" }
+
     LaunchedEffect(ready?.info) {
         videoSel = videos.firstOrNull()?.id.orEmpty()
         audioSel = ""
@@ -181,6 +210,7 @@ fun DownloadScreen() {
             return
         }
         var quality = if (audioMode) settings.audioQuality else settings.videoQuality
+        if (showList) quality = selectedRes
         var label = ""
         if (manualOn) {
             val (spec, text) = YtDlpArgs.manualSpec(
@@ -322,9 +352,25 @@ fun DownloadScreen() {
 
                     // качество: один список; пункт «Выбрать вручную» появляется, когда ссылка проанализирована
                     val manualLabel = stringResource(R.string.qmode_manual)
-                    val qualityOptions = (if (audioMode) audioQualities else videoQualities) +
+                    val qualityOptions = (if (audioMode) audioQualities.map { (text, v) ->
+                        val size = audioSize(ready?.info, settings.audioFormat, v)
+                        (if (size.isEmpty()) text else "$text · $size") to v
+                    } else videoQualities) +
                         (if (manualAvailable) listOf(manualLabel to MANUAL) else emptyList())
-                    DropdownField(
+                    if (showList) {
+                        QualityList(
+                            qualities = qualities,
+                            selected = if (manualOn) "" else selectedRes,
+                            manualLabel = manualLabel.takeIf { manualAvailable },
+                            manualSelected = manualOn,
+                            onSelect = { v ->
+                                manual = false
+                                pickedRes = v
+                                if (v in YtDlpArgs.VIDEO_QUALITY_VALUES) c.settings.update { copy(videoQuality = v) }
+                            },
+                            onManual = { manual = true },
+                        )
+                    } else DropdownField(
                         label = stringResource(R.string.quality_label),
                         options = qualityOptions,
                         selected = if (manualOn) MANUAL else if (audioMode) settings.audioQuality else settings.videoQuality,
